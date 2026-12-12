@@ -1,0 +1,26 @@
+# CF321 Fundamentals of AI — Project 2
+# Smart IoT & Hardware Compatibility Advisor
+# Run these in Protégé -> DL Query tab (Reasoner: HermiT, check "Instances" only)
+
+# Q1: Which microcontrollers support built-in Wi-Fi for wireless IoT builds?
+# Expected: ESP32_S3, NodeMCU_ESP8266
+WifiCapableBoard
+
+# Q2: Which hardware pairings are verified safe for direct I2C wiring (matching voltage + shared I2C bus)?
+# Expected (Baseline): Pairing_WeatherNode
+# Expected (After changing BME280_Sensor to Logic_5V): 0 instances
+VerifiedSafeI2CBuild
+
+# Q3: Which pairings risk damaging a 3.3V microcontroller GPIO pin with a 5V peripheral?
+# Expected (Baseline): Pairing_UnsafeESP32, Pairing_SmartRelay
+# Expected (After changing BME280_Sensor to Logic_5V): Pairing_WeatherNode, Pairing_UnsafeESP32, Pairing_SmartRelay
+GPIOOvervoltageRisk
+
+# Q4: Which peripherals draw 200 mA or more and require an external power supply?
+# Expected (Baseline): Relay_4Channel
+# Expected (After changing Relay_4Channel current to 50 mA): 0 instances
+RequiresExternalPower
+
+# Q5: Compound Query — Which peripherals run on 3.3V logic and communicate over I2C?
+# Expected (Baseline): BME280_Sensor, OLED_SSD1306
+Peripheral and (hasLogicVoltage value Logic_3_3V) and (usesProtocol value I2C)
