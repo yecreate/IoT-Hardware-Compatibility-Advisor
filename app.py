@@ -11,10 +11,27 @@ from owlready2 import (
 )
 
 st.set_page_config(
-    page_title="Smart IoT & Hardware Compatibility Advisor",
+    page_title="Smart IoT & Hardware Compatibility Advisor | FCIT - IU",
     page_icon="🔌",
     layout="wide",
 )
+
+# Project & Team Metadata
+PROJECT_INFO = {
+    "university": "Innovation University (IU)",
+    "faculty": "Faculty of Computers and Information Technology (FCIT)",
+    "course": "CF321 — Fundamentals of Artificial Intelligence",
+    "project": "Project 2 — Knowledge Representation and Reasoning",
+    "term": "Level 3 | Fall 2026",
+    "live_url": "https://iot-hardware-compatibility-advisor-iu.streamlit.app/",
+}
+
+TEAM_MEMBERS = [
+    {"#": 1, "Student Name": "Youssef Sameh Ahmed Noby", "Student ID": "24030126"},
+    {"#": 2, "Student Name": "Mostafa Ibrahim Abdallah", "Student ID": "24030280"},
+    {"#": 3, "Student Name": "Mohamed Nasrallah Hassan", "Student ID": "24030301"},
+    {"#": 4, "Student Name": "Abdelrahman Ahmad Fouad", "Student ID": "24030245"},
+]
 
 # Exact OWL 2 Manchester axioms from the ontology (displayed in the Reasoning Proof Trace)
 AXIOM_REFERENCE = {
@@ -379,8 +396,8 @@ def build_knowledge_graph(results: dict, selected_pairings: list[str]) -> str:
         "digraph IoTOntology {",
         '  rankdir=LR;',
         '  bgcolor="transparent";',
-        '  node [fontname="Helvetica", fontsize=11, style="filled,rounded", shape=box];',
-        '  edge [fontname="Helvetica", fontsize=9, color="#6c757d"];',
+        '  node [fontname="Helvetica", fontsize=11, fontcolor="#111111", style="filled,rounded", shape=box];',
+        '  edge [fontname="Helvetica", fontsize=9, color="#adb5bd", fontcolor="#d0d7de"];',
     ]
 
     added_nodes = set()
@@ -395,9 +412,9 @@ def build_knowledge_graph(results: dict, selected_pairings: list[str]) -> str:
         )
 
     status_colors = {
-        "success": ("#d4edda", "#1e7e34"),
-        "error": ("#f8d7da", "#c82333"),
-        "warning": ("#fff3cd", "#d39e00"),
+        "success": ("#d4edda", "#28a745"),
+        "error": ("#f8d7da", "#dc3545"),
+        "warning": ("#fff3cd", "#ffc107"),
         "info": ("#e2e3e5", "#6c757d"),
     }
 
@@ -413,11 +430,11 @@ def build_knowledge_graph(results: dict, selected_pairings: list[str]) -> str:
         for cname in p["controllers"]:
             cinfo = results["mcus"].get(cname, {})
             v_txt = ", ".join(cinfo.get("voltage", []))
-            add_node(cname, f"MCU: {cname}\\n({v_txt})", "#d1ecf1", "#0c5460")
+            add_node(cname, f"MCU: {cname}\\n({v_txt})", "#d1ecf1", "#17a2b8")
             lines.append(f'  "{pname}" -> "{cname}" [label="usesController"];')
             for v in cinfo.get("voltage", []):
                 v_fill = "#e8f4f8" if "3_3" in v else "#fdecea"
-                add_node(v, v, v_fill, "#495057", 'shape=diamond style="filled"')
+                add_node(v, v, v_fill, "#868e96", 'shape=diamond style="filled"')
                 lines.append(f'  "{cname}" -> "{v}" [label="hasLogicVoltage"];')
 
         # Peripherals
@@ -427,12 +444,12 @@ def build_knowledge_graph(results: dict, selected_pairings: list[str]) -> str:
             curr = peinfo.get("current_mA")
             curr_str = f", {curr} mA" if curr is not None else ""
             needs_pwr = "RequiresExternalPower" in peinfo.get("inferred", [])
-            per_border = "#c82333" if needs_pwr else "#5a3d8a"
+            per_border = "#dc3545" if needs_pwr else "#7952b3"
             add_node(pername, f"Peripheral: {pername}\\n({v_txt}{curr_str})", "#e9e2f8", per_border)
             lines.append(f'  "{pname}" -> "{pername}" [label="usesPeripheral"];')
             for v in peinfo.get("voltage", []):
                 v_fill = "#e8f4f8" if "3_3" in v else "#fdecea"
-                add_node(v, v, v_fill, "#495057", 'shape=diamond style="filled"')
+                add_node(v, v, v_fill, "#868e96", 'shape=diamond style="filled"')
                 lines.append(f'  "{pername}" -> "{v}" [label="hasLogicVoltage"];')
             if needs_pwr:
                 inf_id = "INF_RequiresExternalPower"
@@ -440,11 +457,11 @@ def build_knowledge_graph(results: dict, selected_pairings: list[str]) -> str:
                     inf_id,
                     "Inferred Class:\\nRequiresExternalPower",
                     "#fff9db",
-                    "#e67700",
+                    "#f08c00",
                     'style="filled,dashed"',
                 )
                 lines.append(
-                    f'  "{pername}" -> "{inf_id}" [label="inferred type", style=dashed, color="#e67700"];'
+                    f'  "{pername}" -> "{inf_id}" [label="inferred type", style=dashed, color="#ffa94d", fontcolor="#ffd8a8"];'
                 )
 
         # Highlight top inferred classes for the pairing (yellow dashed = Protégé inferred style)
@@ -455,7 +472,9 @@ def build_knowledge_graph(results: dict, selected_pairings: list[str]) -> str:
         ]
         for inf_cls in shown_infs:
             inf_id = f"INF_{inf_cls}"
-            inf_border = "#c82333" if inf_cls in ("GPIOOvervoltageRisk", "NeedsLevelShifterPairing") else "#2b8a3e"
+            is_risk = inf_cls in ("GPIOOvervoltageRisk", "NeedsLevelShifterPairing")
+            inf_border = "#ff6b6b" if is_risk else "#51cf66"
+            lbl_color = "#ffc9c9" if is_risk else "#b2f2bb"
             add_node(
                 inf_id,
                 f"Inferred Class:\\n{inf_cls}",
@@ -464,7 +483,7 @@ def build_knowledge_graph(results: dict, selected_pairings: list[str]) -> str:
                 'style="filled,dashed"',
             )
             lines.append(
-                f'  "{pname}" -> "{inf_id}" [label="inferred type", style=dashed, color="{inf_border}", penwidth=1.6];'
+                f'  "{pname}" -> "{inf_id}" [label="inferred type", style=dashed, color="{inf_border}", fontcolor="{lbl_color}", penwidth=1.6];'
             )
 
     lines.append("}")
@@ -475,7 +494,10 @@ def build_knowledge_graph(results: dict, selected_pairings: list[str]) -> str:
 # UI LAYOUT
 # ========================
 st.title("🔌 Smart IoT & Hardware Compatibility Advisor")
-st.caption("CF321 Fundamentals of AI — OWL 2 Knowledge Representation + Live HermiT Reasoning (Owlready2)")
+st.caption(
+    f"{PROJECT_INFO['university']} • {PROJECT_INFO['faculty']} | "
+    f"{PROJECT_INFO['course']} ({PROJECT_INFO['project']})"
+)
 
 with st.expander("💡 Quick Non-Technical Guide (For Any Reviewer)", expanded=False):
     st.markdown(
@@ -492,7 +514,7 @@ if onto_path is None:
     st.error("Could not find `iot_advisor.owl` (or `iot_advisor.rdf`) in the same folder as `app.py`.")
     st.stop()
 
-# Sidebar: Controls, Live Fact Modifier, Disk Reload
+# Sidebar: Controls, Live Fact Modifier, Disk Reload, Team Credits
 with st.sidebar:
     st.header("🧪 Live Demo Controls")
     st.write(f"Ontology file: **`{onto_path.name}`**")
@@ -553,6 +575,13 @@ with st.sidebar:
             step=10,
         )
 
+    st.divider()
+    st.markdown(f"**🎓 {PROJECT_INFO['university']}**")
+    st.caption(f"{PROJECT_INFO['faculty']}\n\n{PROJECT_INFO['course']} ({PROJECT_INFO['term']})")
+    with st.expander("👥 Team Members (4)", expanded=False):
+        for member in TEAM_MEMBERS:
+            st.caption(f"**{member['#']}. {member['Student Name']}** — `{member['Student ID']}`")
+
 # Run HermiT only if changed-fact override is active; otherwise reuse cached baseline
 if enable_override and override_periph:
     with st.spinner("Re-running HermiT on modified facts..."):
@@ -570,12 +599,13 @@ if not results.get("consistent"):
     st.stop()
 
 # Main Navigation Tabs
-tab1, tab2, tab3, tab4 = st.tabs(
+tab1, tab2, tab3, tab4, tab5 = st.tabs(
     [
         "📊 Compatibility Dashboard",
         "🕸️ Live Knowledge Graph",
         "🛠️ Test Custom Pairing",
         "🔍 DL Query Results",
+        "🎓 Project & Team",
     ]
 )
 
@@ -628,7 +658,6 @@ with tab1:
                         )
                     )
 
-        # Also check peripheral-level inference changes (e.g., RequiresExternalPower)
         per_diffs = []
         for per_name, curr_per in results["peripherals"].items():
             if per_name in baseline["peripherals"]:
@@ -644,7 +673,9 @@ with tab1:
                 f"### 🔄 Live Reasoning Diff (`{override_periph}` → `{override_voltage}`, `{override_current} mA`)"
             )
             if not diffs and not per_diffs:
-                st.info("No inferred classes changed yet — try flipping the voltage (3.3V ↔ 5V) or crossing the 200 mA threshold.")
+                st.info(
+                    "No inferred classes changed yet — try flipping the voltage (3.3V ↔ 5V) or crossing the 200 mA threshold."
+                )
             else:
                 for pname, old_lbl, new_lbl, rem, add in diffs:
                     st.markdown(f"**Pairing `{pname}`:** `{old_lbl}` → **`{new_lbl}`**")
@@ -771,3 +802,29 @@ with tab4:
                 st.write("**Inferred Instances:** " + ", ".join(f"`{i}`" for i in instances))
             else:
                 st.caption("*(0 instances)*")
+
+# --- TAB 5: PROJECT & TEAM INFO ---
+with tab5:
+    st.subheader("🎓 Academic Project & Team Information")
+
+    col_info, col_stack = st.columns([3, 2])
+    with col_info:
+        with st.container(border=True):
+            st.markdown(f"### {PROJECT_INFO['university']}")
+            st.markdown(f"**{PROJECT_INFO['faculty']}**")
+            st.write(f"- **Course:** {PROJECT_INFO['course']}")
+            st.write(f"- **Deliverable:** {PROJECT_INFO['project']}")
+            st.write(f"- **Academic Term:** {PROJECT_INFO['term']}")
+            st.write(f"- **Live Deployment:** [{PROJECT_INFO['live_url']}]({PROJECT_INFO['live_url']})")
+
+    with col_stack:
+        with st.container(border=True):
+            st.markdown("### ⚙️ Reasoning Architecture")
+            st.write("- **Ontology Modeling:** Protégé 5.6.x (OWL 2 DL)")
+            st.write("- **Inference Engine:** HermiT Reasoner (`sync_reasoner`)")
+            st.write("- **Python Bridge:** Owlready2")
+            st.write("- **Interactive Frontend:** Streamlit + Graphviz")
+
+    with st.container(border=True):
+        st.markdown("### 👥 Project Team Members")
+        st.table(TEAM_MEMBERS)
