@@ -1,8 +1,13 @@
-# Smart IoT & Hardware Compatibility Advisor
+# 🔌 Smart IoT & Hardware Compatibility Advisor
 
-**Course:** CF321 — Fundamentals of Artificial Intelligence (Knowledge Representation & Reasoning)  
+[![Streamlit Live App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://iot-hardware-compatibility-advisor-iu.streamlit.app/)
+
+**Live Web Application:** [https://iot-hardware-compatibility-advisor-iu.streamlit.app/](https://iot-hardware-compatibility-advisor-iu.streamlit.app/)
+
+**Course:** CF321 — Fundamentals of Artificial Intelligence (Project 2: Knowledge Representation & Reasoning)  
 **Institution:** Faculty of Computers and Information Technology (FCIT), Innovation University  
-**Tools:** Protégé 5.6.x (OWL 2 DL), HermiT Reasoner, Python, Owlready2, Streamlit
+**Academic Term:** Level 3 — Fall 2026  
+**Tech Stack:** Protégé 5.6.x (OWL 2 DL), HermiT Reasoner, Python, Owlready2, Streamlit, Graphviz
 
 ---
 
@@ -10,10 +15,31 @@
 
 | # | Student Name | Student ID |
 | :- | :--- | :--- |
-| 1 | *Youssef Sameh Ahmed Noby* | *24030126* |
-| 2 | *Mostafa Ibrahim Abdallah* | *24030280* |
-| 3 | *Mohamed Nasrallah Hassan* | *24030301* |
-| 4 | *Abdelrahman Ahmad Fouad* | *24030245* |
+| 1 | **Youssef Sameh Ahmed Noby** | `24030126` |
+| 2 | **Mostafa Ibrahim Abdallah** | `24030280` |
+| 3 | **Mohamed Nasrallah Hassan** | `24030301` |
+| 4 | **Abdelrahman Ahmad Fouad** | `24030245` |
+
+---
+
+## Repository Structure
+
+```text
+├── iot_advisor.owl                       # OWL 2 ontology (classes, properties, axioms, sample individuals)
+├── app.py                                # Interactive Streamlit + Owlready2 bonus application
+├── queries.txt                           # Copy-paste DL queries for Protégé
+├── requirements.txt                      # Python dependencies (streamlit, owlready2)
+├── packages.txt                          # System package (default-jre-headless) for HermiT on Streamlit Cloud
+├── README.md                             # Project documentation, reproduction guide, and test cases
+└── media/                                # Application screenshots
+    ├── 01_dashboard_baseline.jpg
+    ├── 02_dashboard_changed_fact_diff.jpg
+    ├── 03_knowledge_graph_baseline.jpg
+    ├── 04_knowledge_graph_changed_fact.jpg
+    ├── 05_custom_pairing_proof.jpg
+    ├── 06_dl_query_results.jpg
+    └── 07_project_team_info.jpg
+```
 
 ---
 
@@ -104,9 +130,11 @@ VerifiedSafeI2CBuild     ≡ DirectPlugAndPlayPairing and I2CReadyPairing
 
 ## 5. Integrated Application (Creativity Bonus)
 
-`app.py` connects directly to **`iot_advisor.owl`** using **Owlready2** and invokes the live **HermiT** reasoner to power an interactive **Streamlit** dashboard. Rather than displaying static data, the application acts directly on HermiT's inferred classes to approve/block wiring builds, recommend logic level shifters, flag external power requirements, render a live color-coded Knowledge Graph, and display a Before-vs.-After Reasoning Diff when facts are modified.
+**Live Demo:** [https://iot-hardware-compatibility-advisor-iu.streamlit.app/](https://iot-hardware-compatibility-advisor-iu.streamlit.app/)
 
-### Setup & Run Instructions
+`app.py` connects directly to **`iot_advisor.owl`** using **Owlready2** and executes the live **HermiT** reasoner (`sync_reasoner()`) to power an interactive **Streamlit** web application. Rather than using hardcoded business rules, the app reads HermiT's dynamically inferred OWL classes to approve or block wiring builds, recommend logic level shifters, flag external power requirements, render a live color-coded Knowledge Graph, and display a Before-vs.-After Reasoning Diff when facts are modified.
+
+### Run Locally
 
 **Prerequisites:** Python 3.10+ and Java Runtime Environment (JRE) for HermiT.
 
@@ -122,9 +150,33 @@ streamlit run app.py
 
 *(Windows tip: If Java is not in your system PATH, paste the path to Protégé's bundled `jre\bin\java.exe` into the **Custom Java path** field in the app sidebar.)*
 
-### Reproducing the Bonus Workflow
-1. Open the app at `http://localhost:8501` and confirm `Pairing_WeatherNode` is **APPROVED — Verified Safe Direct I2C Build** on the Dashboard and green on the **Live Knowledge Graph** tab.
-2. Expand **`Why did HermiT infer this?`** to inspect the asserted facts, triggered OWL axioms, and multi-step deduction chain.
-3. In the left sidebar, toggle **Enable Changed-Fact Test**, select **`BME280_Sensor`**, and switch `hasLogicVoltage` to **`Logic_5V`**.
-4. Observe HermiT rerun live: `Pairing_WeatherNode` flips to **BLOCKED — GPIO Overvoltage Risk**, the **Live Reasoning Diff** highlights removed/added OWL classes, and the Knowledge Graph updates from green to red.
-5. Alternatively, edit and save `iot_advisor.owl` directly in Protégé and click **Reload Ontology from Disk** in the sidebar to see the app reflect the Protégé edit immediately.
+---
+
+## 6. Application Showcase & Screenshots
+
+### 6.1 Compatibility Dashboard — Baseline Reasoning
+![Compatibility Dashboard Baseline](media/01_dashboard_baseline.jpg)  
+*Figure 1: Baseline HermiT classification on `iot_advisor.owl`. The ontology passes consistency checking (`Consistent`), automatically classifies `Pairing_WeatherNode` as `VerifiedSafeI2CBuild` and `Pairing_UltrasonicBot` as `DirectPlugAndPlayPairing`, blocks both 3.3V-to-5V pairings (`Pairing_SmartRelay` and `Pairing_UnsafeESP32`) under `GPIOOvervoltageRisk`, and flags `Relay_4Channel` (280 mA) for external power.*
+
+### 6.2 Changed-Fact Test & Live Reasoning Diff (`TC-04`)
+![Changed-Fact Test and Live Reasoning Diff](media/02_dashboard_changed_fact_diff.jpg)  
+*Figure 2: After switching `BME280_Sensor`'s `hasLogicVoltage` from `Logic_3_3V` to `Logic_5V` in the Changed-Fact Simulator, HermiT re-runs live. Top metrics update immediately (`Safe I2C Builds: 1 → 0`, `Overvoltage Risks: 2 → 3`), and the **Live Reasoning Diff** highlights the exact OWL classes removed (`DirectPlugAndPlayPairing`, `Safe3V3Pairing`, `VerifiedSafeI2CBuild`) and added (`GPIOOvervoltageRisk`, `NeedsLevelShifterPairing`) for `Pairing_WeatherNode`.*
+
+### 6.3 Live Knowledge Graph — Before vs. After Fact Change
+![Live Knowledge Graph Baseline](media/03_knowledge_graph_baseline.jpg)  
+*Figure 3: Baseline Knowledge Graph rendered via Graphviz. Solid arrows represent asserted OWL object properties (`usesController`, `usesPeripheral`, `hasLogicVoltage`), while dashed arrows represent classes dynamically inferred by HermiT. `Pairing_WeatherNode` appears green and links to `VerifiedSafeI2CBuild` and `DirectPlugAndPlayPairing`.*
+
+![Live Knowledge Graph After Changed Fact](media/04_knowledge_graph_changed_fact.jpg)  
+*Figure 4: Updated Knowledge Graph after modifying `BME280_Sensor` to `Logic_5V`. The graph automatically re-routes `BME280_Sensor` to the `Logic_5V` node and flips `Pairing_WeatherNode` from green to red, attaching dashed `inferred type` edges to `GPIOOvervoltageRisk` and `NeedsLevelShifterPairing`.*
+
+### 6.4 Custom Pairing Assembly & Reasoning Proof Trace
+![Custom Pairing Test with Proof Trace and Subgraph](media/05_custom_pairing_proof.jpg)  
+*Figure 5: Testing a newly assembled `Custom_Live_Pairing` (`Arduino_Uno` at 5V + `BME280_Sensor` at 3.3V) in memory. HermiT infers `I2CReadyPairing` and `NeedsLevelShifterPairing` (without triggering `GPIOOvervoltageRisk`, since the controller is 5V rather than 3.3V), displaying the full **Facts → OWL Axioms → Multi-Step Proof** alongside its inferred subgraph.*
+
+### 6.5 Live DL Query Results (Matching Protégé)
+![Live DL Query Results](media/06_dl_query_results.jpg)  
+*Figure 6: Live query panel reproducing all five Protégé DL queries directly from the active HermiT reasoner state (`WifiCapableBoard`, `VerifiedSafeI2CBuild`, `GPIOOvervoltageRisk`, `RequiresExternalPower`, and the compound 3.3V I2C peripheral query).*
+
+### 6.6 Academic Project & Team Information
+![Project and Team Information](media/07_project_team_info.jpg)  
+*Figure 7: Project overview tab listing Innovation University (FCIT), CF321 course metadata, the OWL 2 / HermiT / Owlready2 reasoning architecture, and all four team members.*
